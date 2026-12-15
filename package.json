@@ -1,0 +1,45 @@
+{
+  "name": "@eduaiot/mcp-data-masker",
+  "version": "0.1.0",
+  "description": "Local PII masking MCP: rules + dictionary + NER, reversible mapping",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eduaiot/eduaiot-data-masker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/eduaiot/eduaiot-data-masker/issues"
+  },
+  "homepage": "https://github.com/eduaiot/eduaiot-data-masker#readme",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "eduaiot-mcp-data-masker": "./bin/mcp.mjs"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "vendor/ner/README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node ./bin/mcp.mjs",
+    "dev": "tsc -p tsconfig.json && node ./bin/mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  }
+}
