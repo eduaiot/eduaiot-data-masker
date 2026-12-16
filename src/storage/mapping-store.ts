@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { generateFake, parseFakeSeq } from '../engine/fake.js'
 import type { EntityKind, MappingEntry, MappingTable } from '../engine/types.js'
 import { decryptJson, encryptJson } from './crypto.js'
 import { mappingPath } from './paths.js'
@@ -39,13 +40,13 @@ export function upsertPlaceholders(
 
   for (const entry of table.entries) {
     byOriginal.set(`${entry.kind}\0${entry.original}`, entry)
-    const match = entry.placeholder.match(/_(\d+)$/)
-    const n = match ? Number(match[1]) : 0
-    counters.set(entry.kind, Math.max(counters.get(entry.kind) ?? 0, n))
+    const seq = parseFakeSeq(entry.kind, entry.placeholder)
+    counters.set(entry.kind, Math.max(counters.get(entry.kind) ?? 0, seq))
   }
 
   const resolved = new Map<string, MappingEntry>()
   const nextEntries = [...table.entries]
+  const usedFakes = new Set(table.entries.map((e) => `${e.kind}\0${e.placeholder}`))
 
   for (const item of items) {
     const key = `${item.kind}\0${item.original}`
@@ -54,12 +55,19 @@ export function upsertPlaceholders(
       resolved.set(key, existing)
       continue
     }
-    const n = (counters.get(item.kind) ?? 0) + 1
+    let n = (counters.get(item.kind) ?? 0) + 1
+    let fake = generateFake(item.kind, n)
+    // 避免与已有替身撞车（旧占位符混用时）
+    while (usedFakes.has(`${item.kind}\0${fake}`)) {
+      n += 1
+      fake = generateFake(item.kind, n)
+    }
     counters.set(item.kind, n)
+    usedFakes.add(`${item.kind}\0${fake}`)
     const entry: MappingEntry = {
       kind: item.kind,
       original: item.original,
-      placeholder: `${item.kind}_${String(n).padStart(3, '0')}`,
+      placeholder: fake,
       createdAt: new Date().toISOString(),
     }
     byOriginal.set(key, entry)

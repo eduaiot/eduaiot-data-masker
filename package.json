@@ -1,7 +1,7 @@
 {
   "name": "@eduaiot/mcp-data-masker",
-  "version": "0.1.0",
-  "description": "Local PII masking MCP: rules + dictionary + NER, reversible mapping",
+  "version": "0.2.0",
+  "description": "Local PII masking MCP: text rules/dict/NER + Skill bridge for DOCX/Excel/PDF scan/anonymize/verify",
   "license": "MIT",
   "repository": {
     "type": "git",

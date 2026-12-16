@@ -1,4 +1,5 @@
 import { findDictHits } from './dict.js';
+import { findFieldHits } from './field-rules.js';
 import { mergeHits } from './merge.js';
 import { findNerHits, getNerStatus } from './ner.js';
 import { findRuleHits } from './rules.js';
@@ -9,6 +10,7 @@ export function maskText(input, dict) {
     const ner = getNerStatus();
     const hits = mergeHits([
         ...findDictHits(input, dictionary),
+        ...findFieldHits(input),
         ...findRuleHits(input),
         ...findNerHits(input),
     ]);

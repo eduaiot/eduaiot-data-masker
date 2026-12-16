@@ -2,7 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import type { DictEntry, EntityKind } from '../engine/types.js'
 import { dictPath } from './paths.js'
 
-const KINDS: readonly EntityKind[] = ['客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '其他']
+const KINDS: readonly EntityKind[] = [
+  '客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '信用代码', '联行号', '合同', '其他',
+]
 
 function isKind(value: unknown): value is EntityKind {
   return typeof value === 'string' && (KINDS as readonly string[]).includes(value)

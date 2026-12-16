@@ -1,9 +1,10 @@
 const SOURCE_RANK = {
-    dict: 3,
+    dict: 4,
+    field: 3,
     rule: 2,
     ner: 1,
 };
-/** 重叠时优先词典，其次规则，再次 NER；同级取更长片段 */
+/** 重叠时优先词典，其次字段规则，再次全局规则，再次 NER；同级取更长片段 */
 export function mergeHits(hits) {
     const sorted = [...hits].sort((a, b) => {
         const rank = SOURCE_RANK[b.source] - SOURCE_RANK[a.source];

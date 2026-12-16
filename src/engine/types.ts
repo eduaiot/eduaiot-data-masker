@@ -7,6 +7,9 @@ export type EntityKind =
   | '银行卡'
   | '地址'
   | '项目'
+  | '信用代码'
+  | '联行号'
+  | '合同'
   | '其他'
 
 export interface SpanHit {
@@ -14,7 +17,7 @@ export interface SpanHit {
   readonly end: number
   readonly text: string
   readonly kind: EntityKind
-  readonly source: 'dict' | 'rule' | 'ner'
+  readonly source: 'dict' | 'rule' | 'ner' | 'field'
 }
 
 export interface MappingEntry {

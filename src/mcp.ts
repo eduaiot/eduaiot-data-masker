@@ -1,13 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
+import { runSkillCli, skillStatus } from './bridge/skill-runner.js'
 import { maskStatus, maskText, unmaskText } from './engine/mask.js'
 import { maskFile, maskFiles } from './io/files.js'
 import { addDictTerms, loadDict, removeDictTerms } from './storage/dict-store.js'
 import { dataRoot } from './storage/paths.js'
 import type { EntityKind } from './engine/types.js'
 
-const KindSchema = z.enum(['客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '其他'])
+const KindSchema = z.enum([
+  '客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '信用代码', '联行号', '合同', '其他',
+])
 
 function json(data: unknown) {
   return {
@@ -23,14 +26,24 @@ function errorResult(error: unknown) {
   }
 }
 
+const DocInputs = {
+  paths: z.array(z.string()).min(1).describe('文件或目录路径'),
+  outputDir: z.string().optional().describe('脱敏输出目录（anonymize）'),
+  report: z.string().optional().describe('JSON 报告路径'),
+  manifest: z.string().optional().describe('替身 manifest（anonymize 写入 / verify 读取）'),
+  terms: z.string().optional().describe('自定义词表文件路径（类别:值）'),
+  seed: z.string().optional().describe('跨文件稳定假值的高熵密钥'),
+  recursive: z.boolean().optional().describe('目录递归'),
+}
+
 const server = new McpServer({
   name: 'eduaiot-data-masker',
-  version: '0.1.0',
+  version: '0.2.0',
 })
 
 server.tool(
   'mask_text',
-  '对一段文本做本地脱敏（规则+词典+NER），返回脱敏文本与本次映射。映射表仅存本机。',
+  '对一段文本做本地脱敏（字段规则+词典+规则+NER），用一眼可辨假数据替换（手机如 13000000001）。映射仅存本机、可还原。',
   { text: z.string().describe('待脱敏原文') },
   async ({ text }) => {
     try {
@@ -49,7 +62,7 @@ server.tool(
 
 server.tool(
   'mask_file',
-  '脱敏单个本地文本文件，保持原扩展名，写入新输出目录（默认 ~/.eduaiot-masker/output/<时间戳>/）。',
+  '脱敏单个本地文本文件，写入新输出目录（默认 ~/.eduaiot-masker/output/<时间戳>/）。DOCX/Excel/PDF 请用 doc_anonymize。',
   {
     path: z.string().describe('源文件绝对或相对路径'),
     outputDir: z.string().optional().describe('可选：指定输出目录'),
@@ -66,7 +79,7 @@ server.tool(
 
 server.tool(
   'mask_files',
-  '批量脱敏多个本地文本文件，同一批共用映射表，保持各自原扩展名，写入同一新目录。',
+  '批量脱敏多个本地文本文件，同一批共用映射表。',
   {
     paths: z.array(z.string()).min(1).describe('源文件路径列表'),
     outputDir: z.string().optional().describe('可选：指定输出目录'),
@@ -82,9 +95,77 @@ server.tool(
 )
 
 server.tool(
+  'doc_scan',
+  '扫描文档敏感信息（对齐 Skill：scan）。支持 DOCX/Excel/PDF/文本；调用本机已装的敏感文件脱敏 Skill，不上传、不经大模型。',
+  DocInputs,
+  async (args) => {
+    try {
+      const result = await runSkillCli({
+        inputs: args.paths,
+        mode: 'scan',
+        report: args.report,
+        terms: args.terms,
+        recursive: args.recursive,
+      })
+      return json({
+        ...result,
+        skill: skillStatus(),
+        hint: result.ok ? '请查看 report / stdout，确认后再 doc_anonymize' : undefined,
+      })
+    } catch (error) {
+      return errorResult(error)
+    }
+  },
+)
+
+server.tool(
+  'doc_anonymize',
+  '生成不覆盖原件的脱敏副本（对齐 Skill：anonymize）。DOCX/Excel/PDF 走本机 Skill 引擎；建议同时传 manifest 供后续 doc_verify。',
+  DocInputs,
+  async (args) => {
+    try {
+      const result = await runSkillCli({
+        inputs: args.paths,
+        mode: 'anonymize',
+        outputDir: args.outputDir,
+        report: args.report,
+        manifest: args.manifest,
+        terms: args.terms,
+        seed: args.seed,
+        recursive: args.recursive,
+      })
+      return json({ ...result, skill: skillStatus() })
+    } catch (error) {
+      return errorResult(error)
+    }
+  },
+)
+
+server.tool(
+  'doc_verify',
+  '校验脱敏结果是否仍有残留敏感值（对齐 Skill：verify）。请传入 anonymize 时的同一份 manifest。',
+  DocInputs,
+  async (args) => {
+    try {
+      const result = await runSkillCli({
+        inputs: args.paths,
+        mode: 'verify',
+        report: args.report,
+        manifest: args.manifest,
+        terms: args.terms,
+        recursive: args.recursive,
+      })
+      return json({ ...result, skill: skillStatus() })
+    } catch (error) {
+      return errorResult(error)
+    }
+  },
+)
+
+server.tool(
   'unmask_text',
-  '按本机映射表把占位符还原为原文。',
-  { text: z.string().describe('含占位符的文本') },
+  '按本机映射表把假数据替身还原为原文（仅 mask_* 文本路径；Skill 文档路径默认不导出明文映射）。',
+  { text: z.string().describe('含假数据替身的文本') },
   async ({ text }) => {
     try {
       return json({ text: unmaskText(text) })
@@ -136,9 +217,9 @@ server.tool(
 
 server.tool(
   'mask_status',
-  '查看脱敏引擎状态：映射条数、词典规模、NER 模式、数据目录。',
+  '查看脱敏引擎状态：映射、词典、NER、以及本机 Skill（Office/PDF）是否可用。',
   {},
-  async () => json({ ...maskStatus(), dataRoot: dataRoot() }),
+  async () => json({ ...maskStatus(), dataRoot: dataRoot(), skill: skillStatus() }),
 )
 
 const transport = new StdioServerTransport()

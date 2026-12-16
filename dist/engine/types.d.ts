@@ -1,10 +1,10 @@
-export type EntityKind = '客户' | '公司' | '手机' | '邮箱' | '身份证' | '银行卡' | '地址' | '项目' | '其他';
+export type EntityKind = '客户' | '公司' | '手机' | '邮箱' | '身份证' | '银行卡' | '地址' | '项目' | '信用代码' | '联行号' | '合同' | '其他';
 export interface SpanHit {
     readonly start: number;
     readonly end: number;
     readonly text: string;
     readonly kind: EntityKind;
-    readonly source: 'dict' | 'rule' | 'ner';
+    readonly source: 'dict' | 'rule' | 'ner' | 'field';
 }
 export interface MappingEntry {
     readonly kind: EntityKind;

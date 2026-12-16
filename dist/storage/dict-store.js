@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dictPath } from './paths.js';
-const KINDS = ['客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '其他'];
+const KINDS = [
+    '客户', '公司', '手机', '邮箱', '身份证', '银行卡', '地址', '项目', '信用代码', '联行号', '合同', '其他',
+];
 function isKind(value) {
     return typeof value === 'string' && KINDS.includes(value);
 }
