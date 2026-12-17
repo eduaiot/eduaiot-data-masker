@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { createServer } from 'node:http';
+import { createServer, get } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
@@ -198,38 +198,53 @@ async function listen(port) {
     currentUrl = `http://127.0.0.1:${port}/`;
     writeFileSync(join(ensureDir(dataRoot()), 'page.url'), `${currentUrl}\n`);
 }
-async function health(port) {
-    try {
-        const response = await fetch(`http://127.0.0.1:${port}/api/health`);
-        if (!response.ok)
-            return false;
-        const body = await response.json();
-        return body.name === PAGE_NAME;
-    }
-    catch {
-        return false;
-    }
+function health(port) {
+    return new Promise((resolve) => {
+        const req = get({ hostname: '127.0.0.1', port, path: '/api/health', timeout: 800 }, (res) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(chunk));
+            res.on('end', () => {
+                try {
+                    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+                    resolve(res.statusCode === 200 && body.name === PAGE_NAME);
+                }
+                catch {
+                    resolve(false);
+                }
+            });
+        });
+        req.on('timeout', () => {
+            req.destroy();
+            resolve(false);
+        });
+        req.on('error', () => resolve(false));
+    });
 }
 export async function startMaskerPage() {
-    const preferred = Number(process.env.EDUAIOT_MASKER_PAGE_PORT ?? DEFAULT_PORT);
-    const first = Number.isInteger(preferred) && preferred > 0 ? preferred : DEFAULT_PORT;
-    for (let port = first; port < first + 10; port += 1) {
-        try {
-            await listen(port);
-            return currentUrl;
-        }
-        catch (error) {
-            const code = error.code;
-            if (code !== 'EADDRINUSE')
-                throw error;
-            if (await health(port)) {
-                currentUrl = `http://127.0.0.1:${port}/`;
-                writeFileSync(join(ensureDir(dataRoot()), 'page.url'), `${currentUrl}\n`);
+    try {
+        const preferred = Number(process.env.EDUAIOT_MASKER_PAGE_PORT ?? DEFAULT_PORT);
+        const first = Number.isInteger(preferred) && preferred > 0 ? preferred : DEFAULT_PORT;
+        for (let port = first; port < first + 10; port += 1) {
+            try {
+                await listen(port);
                 return currentUrl;
             }
+            catch (error) {
+                const code = error.code;
+                if (code !== 'EADDRINUSE')
+                    throw error;
+                if (await health(port)) {
+                    currentUrl = `http://127.0.0.1:${port}/`;
+                    writeFileSync(join(ensureDir(dataRoot()), 'page.url'), `${currentUrl}\n`);
+                    return currentUrl;
+                }
+            }
         }
+        return null;
     }
-    return null;
+    catch {
+        return null;
+    }
 }
 export function openMaskerPage() {
     if (currentUrl === null)
