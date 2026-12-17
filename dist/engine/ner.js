@@ -44,7 +44,7 @@ export function getNerStatus() {
  */
 export function findNerHits(text) {
     const hits = [];
-    for (const match of text.matchAll(/[\u4e00-\u9fffA-Za-z0-9（）()]{2,40}(?:有限公司|股份有限公司|集团有限公司|集团|事务所|研究院|科技公司)/g)) {
+    for (const match of text.matchAll(/(?<![\u4e00-\u9fffA-Za-z0-9])(?![各本该此])[\u4e00-\u9fffA-Za-z0-9（）()]{2,40}(?:有限责任公司|股份有限公司|集团有限公司|有限公司|分公司|子公司|集团|事务所|研究院|科技公司)/g)) {
         if (match.index === undefined)
             continue;
         hits.push({
