@@ -9,9 +9,9 @@ description: |
 
 ## 目标
 
-把 `@eduaiot/mcp-data-masker` 写进本机 WorkBuddy 的 `mcp.json`，让用户用本机页面脱敏。不要用对话里的 `mask_text` 处理客户原文。
+把脱敏 MCP 安装到本机固定目录，并写入 WorkBuddy 的 `mcp.json`。用户用本机页面脱敏。不要用对话里的 `mask_text` 处理客户原文。
 
-## 安装（用户说安装 / 配置 / 启用时）
+## 安装（用户说安装 / 配置 / 启用 / 仍然超时 时）
 
 在 Skill 目录执行：
 
@@ -21,21 +21,19 @@ node scripts/install-mcp.mjs
 
 脚本会：
 
-1. 合并写入 `~/.workbuddy/mcp.json`（Windows 为 `%USERPROFILE%\.workbuddy\mcp.json`）
-2. 保留已有其他 MCP
-3. 写入 `eduaiot-data-masker`，用 `npx -y github:eduaiot/eduaiot-data-masker`
+1. 用 npm 把最新包装到 `~/.eduaiot-masker/runtime`
+2. 合并写入 `~/.workbuddy/mcp.json`（Windows：`%USERPROFILE%\.workbuddy\mcp.json`）
+3. 配置为直接 `node …/bin/mcp.mjs`，**不再用 npx 启动**（避免 Windows 初始化超时）
 
 安装后告诉用户：
 
 1. 完全退出并重新打开 WorkBuddy
-2. 打开 MCP 管理，确认 `eduaiot-data-masker` 为已启用
-3. 若显示初始化超时：先退出 WorkBuddy，在终端跑一次 `npx -y github:eduaiot/eduaiot-data-masker`，窗口停住后 `Ctrl+C`，再重连
-
-Windows 额外说明：`npx` 走 `cmd /c`；第一次下载可能较慢。
+2. 打开 MCP 管理，对 `eduaiot-data-masker` 点「重连」
+3. 若仍失败：确认本机已装 Node.js 22+，并能访问 GitHub；再跑一次安装脚本
 
 ## 日常使用（用户说脱敏 / 打开页面时）
 
-1. 若 MCP 未安装，先跑上面的安装脚本
+1. 若 MCP 未安装或仍超时，先跑上面的安装脚本
 2. 调用 MCP 工具 `open_masker_page`
 3. 告诉用户在本机页面操作：粘贴文字或填写路径
 4. **禁止**：读取用户文件内容、要求用户把原文贴进对话、自行调用 `mask_text` / `mask_file` / `doc_anonymize` 处理客户资料

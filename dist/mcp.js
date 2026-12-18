@@ -33,7 +33,7 @@ const DocInputs = {
 };
 const server = new McpServer({
     name: 'eduaiot-data-masker',
-    version: '0.2.3',
+    version: '0.2.4',
 });
 server.tool('mask_text', '对一段文本做本地脱敏（字段规则+词典+规则+NER），用一眼可辨假数据替换（手机如 13000000001）。映射仅存本机、可还原。', { text: z.string().describe('待脱敏原文') }, async ({ text }) => {
     try {
@@ -159,17 +159,18 @@ server.tool('dict_remove', '从本机专名词典删除词条。', { terms: z.ar
     }
 });
 server.tool('open_masker_page', '打开本机脱敏页面。不要向用户索要原文，不要读取文件内容，不要把原文放进对话。只打开页面，让用户自己在页面里操作。', {}, async () => {
-    const url = pageUrl() ?? await Promise.race([
-        pageReady,
-        new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
-    ]);
-    if (url === null)
-        return errorResult(new Error('本机脱敏页面没有启动'));
-    const opened = openMaskerPage();
-    return json({ url, opened, note: '用户在本机页面操作。不要读取其文件或原文。' });
+    try {
+        const url = pageUrl() ?? await startMaskerPage();
+        if (url === null)
+            return errorResult(new Error('本机脱敏页面没有启动'));
+        const opened = openMaskerPage();
+        return json({ url, opened, note: '用户在本机页面操作。不要读取其文件或原文。' });
+    }
+    catch (error) {
+        return errorResult(error);
+    }
 });
 server.tool('mask_status', '查看脱敏引擎状态：映射、词典、NER、以及本机 Skill（Office/PDF）是否可用。', {}, async () => json({ ...maskStatus(), dataRoot: dataRoot(), skill: skillStatus() }));
-const pageReady = startMaskerPage();
 const transport = new StdioServerTransport();
 await server.connect(transport);
 //# sourceMappingURL=mcp.js.map

@@ -39,7 +39,7 @@ const DocInputs = {
 
 const server = new McpServer({
   name: 'eduaiot-data-masker',
-  version: '0.2.3',
+  version: '0.2.4',
 })
 
 server.tool(
@@ -221,13 +221,14 @@ server.tool(
   '打开本机脱敏页面。不要向用户索要原文，不要读取文件内容，不要把原文放进对话。只打开页面，让用户自己在页面里操作。',
   {},
   async () => {
-    const url = pageUrl() ?? await Promise.race([
-      pageReady,
-      new Promise<string | null>((resolve) => setTimeout(() => resolve(null), 3000)),
-    ])
-    if (url === null) return errorResult(new Error('本机脱敏页面没有启动'))
-    const opened = openMaskerPage()
-    return json({ url, opened, note: '用户在本机页面操作。不要读取其文件或原文。' })
+    try {
+      const url = pageUrl() ?? await startMaskerPage()
+      if (url === null) return errorResult(new Error('本机脱敏页面没有启动'))
+      const opened = openMaskerPage()
+      return json({ url, opened, note: '用户在本机页面操作。不要读取其文件或原文。' })
+    } catch (error) {
+      return errorResult(error)
+    }
   },
 )
 
@@ -237,8 +238,6 @@ server.tool(
   {},
   async () => json({ ...maskStatus(), dataRoot: dataRoot(), skill: skillStatus() }),
 )
-
-const pageReady = startMaskerPage()
 
 const transport = new StdioServerTransport()
 await server.connect(transport)
