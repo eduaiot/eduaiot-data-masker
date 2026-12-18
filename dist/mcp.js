@@ -33,7 +33,7 @@ const DocInputs = {
 };
 const server = new McpServer({
     name: 'eduaiot-data-masker',
-    version: '0.2.4',
+    version: '0.2.5',
 });
 server.tool('mask_text', '对一段文本做本地脱敏（字段规则+词典+规则+NER），用一眼可辨假数据替换（手机如 13000000001）。映射仅存本机、可还原。', { text: z.string().describe('待脱敏原文') }, async ({ text }) => {
     try {

@@ -46,7 +46,7 @@ function ensureRuntime() {
   }
   const npm = isWin ? 'npm.cmd' : 'npm'
   // 每次安装都刷新到 GitHub 最新版，但启动 MCP 时只跑本地 node，不再走 npx。
-  run(npm, ['install', '--omit=dev', SPEC], { cwd: runtimeRoot })
+  run(npm, ['install', '--omit=dev', '--registry=https://registry.npmjs.org/', SPEC], { cwd: runtimeRoot })
   if (!existsSync(entry)) {
     throw new Error(`安装后找不到入口：${entry}`)
   }

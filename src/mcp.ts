@@ -39,7 +39,7 @@ const DocInputs = {
 
 const server = new McpServer({
   name: 'eduaiot-data-masker',
-  version: '0.2.4',
+  version: '0.2.5',
 })
 
 server.tool(
